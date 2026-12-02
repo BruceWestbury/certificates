@@ -76,3 +76,26 @@ scripts/
 
 docs/
     notes and examples
+```
+
+The Sage/Python code used to generate the certificates is not required for
+verification and is not executed during the checking process.
+
+## Oriented E6 replay through step 222
+
+Run from the repository root with the local V2 source file available.
+
+```bash
+lake exe e6_prefix projects/e6/t22/sources_0253.json
+```
+
+The checker starts with the distinguished leg incoming. It verifies the
+first label conversion, each ordered rule application, bivalent suppression,
+loop factors and the final relabellings. It keeps separate coefficients for
+the dart orientations on each labelled graph and checks the stored combination
+after every step. The regression checks at zero-based steps 193 and 222 follow
+the same 12-vertex graph through collection and its subsequent square reduction.
+Printed polynomial coefficients are ordered from constant term upwards.
+
+This executable checks this finite prefix. A general soundness theorem and
+the remaining steps of the obstruction proof are separate work.
