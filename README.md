@@ -121,3 +121,19 @@ The two-file command also checks the ordered substitutions and intermediate
 V2 combinations recorded in the supplied 0254 file. It separately tests its
 terminal 22-vertex terms against 0253, including direct sign equality when
 the two files use identical graph labels.
+
+## Oriented E6 obstruction
+
+```bash
+lake exe e6_obstruction projects/e6/t22/sources_0253.json
+```
+
+This executable replays the supplied 0253 V2 certificate and independently
+reduces the other six sources, taking the distinguished leg incoming throughout.
+For 0254 it reads the fixed graph6 key. For the five smaller sources it
+constructs the five-star from each cubic parent and contraction interval.
+The parent keys, interval labels and exact row weights are listed in
+`Certificates/E6Obstruction.lean`. Graphs from different rows can be collected
+only after checking a sign-preserving dart isomorphism. The final check
+requires the empty diagram alone with coefficient
+`144 n² (n+3)² (n+1) (n−1) (n−3)² (n−6) (n−9) (n−15) (n−27)`.

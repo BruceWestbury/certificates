@@ -11,7 +11,8 @@ def displayedSource (key : String) : Check Graph := do
   let bytes := key.toUTF8
   ensure (!bytes.isEmpty) "empty graph6 key"
   let n := bytes[0]!.toNat - 63
-  ensure (n == 21 && bytes.size == 1 + (n*(n-1)/2+5)/6) "invalid graph6 order or length"
+  ensure (n > 0 && n < 63 && bytes.data.all (fun b => 63 ≤ b.toNat && b.toNat ≤ 126) &&
+    bytes.size == 1 + (n*(n-1)/2+5)/6) "invalid graph6 order or length"
   let mut inc : Labels := []
   let mut bit := 0
   for j in List.range n do
@@ -26,8 +27,7 @@ def displayedSource (key : String) : Check Graph := do
 
 /-- Suppress the marked bivalent vertex only. Its neighbour at the five-star
 determines boundary position zero even after suppression. -/
-def initial0254 : Check (Contribution × Cut) := do
-  let g ← displayedSource source0254Key
+def initialSource (g : Graph) : Check (Contribution × Cut) := do
   let [v] := g.vertices.filter (fun x => (g.star x).length == 5) | throw "expected one five-star"
   let [w] := g.vertices.filter (fun x => (g.star x).length == 2) | throw "expected one bivalent vertex"
   let [a,b] := g.star w | throw "invalid bivalent star"
@@ -44,6 +44,9 @@ def initial0254 : Check (Contribution × Cut) := do
   let cut ← checkOccurrence host ((List.range 5).zip legs) .fundamental
   let signs ← orient host (legs.map (fun d => (d,d != first))) (some v)
   return (⟨host,signs,[1]⟩,cut)
+
+def initial0254 : Check (Contribution × Cut) := do
+  initialSource (← displayedSource source0254Key)
 
 /-- Glue the pattern in its boundary order. Leave bivalent vertices explicit
 until normalisation so that even isolated circles carry their loop factor. -/
@@ -104,29 +107,34 @@ def reduction (g : Graph) : Check (Option (LocalRule × Cut)) := do
 structure DirectResult where
   branches : Nat := 0
   leaves : Nat := 0
-  top : State := []
+  terms : State := []
+
+def DirectResult.top (r : DirectResult) := r.terms.filter (fun t => t.graph.vertices.length == 22)
 
 /-- Expand every branch separately. Strict decrease in vertex count after
 the fundamental expansion supplies the recursion bound. -/
-private def reduceTerm (t : Contribution) (acc : DirectResult) : Nat → Check DirectResult
+private def reduceTerm (keep : Graph → Bool) (t : Contribution) (acc : DirectResult) : Nat → Check DirectResult
   | 0 => throw "reduction exceeded vertex bound"
   | fuel+1 => do
     let some (rule,cut) ← reduction t.graph | return {acc with
       leaves := acc.leaves + 1
-      top := if t.graph.vertices.length == 22 then t :: acc.top else acc.top}
+      terms := if keep t.graph then insertTerm acc.terms t else acc.terms}
     let mut next := {acc with branches := acc.branches + rule.rhs.length}
     for pat in rule.rhs do
       let u ← substitute t cut pat
       ensure (u.graph.vertices.length < t.graph.vertices.length) "reduction did not decrease vertex count"
-      next ← reduceTerm u next fuel
+      next ← reduceTerm keep u next fuel
     return next
 
-def reduce0254 : Check DirectResult := do
-  let (t,cut) ← initial0254
+def reduceSource (source : Graph) (keep : Graph → Bool) : Check DirectResult := do
+  let (t,cut) ← initialSource source
   let mut acc : DirectResult := {branches := LocalRule.fundamental.rhs.length}
   for pat in LocalRule.fundamental.rhs do
     let u ← substitute t cut pat
-    acc ← reduceTerm u acc (u.graph.vertices.length+1)
+    acc ← reduceTerm keep u acc (u.graph.vertices.length+1)
   return acc
+
+def reduce0254 : Check DirectResult := do
+  reduceSource (← displayedSource source0254Key) (fun g => g.vertices.length == 22)
 
 end E6Replay
