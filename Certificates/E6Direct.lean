@@ -1,0 +1,132 @@
+import Certificates.E6Prefix
+
+namespace E6Replay
+open Polynomial
+
+/-- Source key at zero-based index 254 of the E6 t22 catalogue. -/
+def source0254Key := "T??qPPOGA?A?A??E?o??c?B??E?B?C?BA??]"
+
+/-- Decode the catalogue's simple graph before suppressing the bivalent vertex. -/
+def displayedSource (key : String) : Check Graph := do
+  let bytes := key.toUTF8
+  ensure (!bytes.isEmpty) "empty graph6 key"
+  let n := bytes[0]!.toNat - 63
+  ensure (n == 21 && bytes.size == 1 + (n*(n-1)/2+5)/6) "invalid graph6 order or length"
+  let mut inc : Labels := []
+  let mut bit := 0
+  for j in List.range n do
+    for i in List.range j do
+      if (bytes[1 + bit/6]!.toNat - 63).testBit (5 - bit%6) then inc := i :: j :: inc
+      bit := bit + 1
+  let ds := List.range inc.length
+  let g := Graph.mk ds (List.range n) (ds.zip inc)
+    (ds.map (fun d => (d, if d%2 == 0 then d+1 else d-1)))
+  g.validate
+  return g
+
+/-- Suppress the marked bivalent vertex only. Its neighbour at the five-star
+determines boundary position zero even after suppression. -/
+def initial0254 : Check (Contribution × Cut) := do
+  let g ← displayedSource source0254Key
+  let [v] := g.vertices.filter (fun x => (g.star x).length == 5) | throw "expected one five-star"
+  let [w] := g.vertices.filter (fun x => (g.star x).length == 2) | throw "expected one bivalent vertex"
+  let [a,b] := g.star w | throw "invalid bivalent star"
+  let x ← get g.partner a
+  let y ← get g.partner b
+  let [first] := [x,y].filter (fun d => (g.star v).contains d) | throw "ambiguous distinguished edge"
+  let ds := g.darts.filter (fun d => d != a && d != b)
+  let ps ← ds.mapM fun d => do
+    let p ← get g.partner d
+    return (d, if d == x then y else if d == y then x else p)
+  let host := Graph.mk ds (g.vertices.erase w) (g.inc.filter (fun p => ds.contains p.1)) ps
+  host.validate
+  let legs := first :: (host.star v).erase first
+  let cut ← checkOccurrence host ((List.range 5).zip legs) .fundamental
+  let signs ← orient host (legs.map (fun d => (d,d != first))) (some v)
+  return (⟨host,signs,[1]⟩,cut)
+
+/-- Glue the pattern in its boundary order. Leave bivalent vertices explicit
+until normalisation so that even isolated circles carry their loop factor. -/
+def substitute (t : Contribution) (cut : Cut) (pat : Pattern) : Check Contribution := do
+  let g := t.graph
+  let freshD := g.darts.foldl max 0 + 1
+  let freshV := g.vertices.foldl max 0 + 1
+  let inserted := (List.range pat.vertexOf.length).map (freshD + ·)
+  let ports := cut.boundary.zip (pat.boundary.map (freshD + ·))
+  let target := fun d => (ports.lookup d).getD d
+  let mut p : LabelMap := []
+  for d in cut.keptDarts do p := (d, target (← get g.partner d)) :: p
+  for (d,e) in ports do p := (e, target (← get g.partner d)) :: p
+  for (a,b) in pat.interiorEdges do p := (freshD+a,freshD+b)::(freshD+b,freshD+a)::p
+  let raw := Graph.mk (cut.keptDarts ++ inserted)
+    (cut.keptVertices ++ (pat.vertexOf.eraseDups.map (freshV + ·)))
+    (g.inc.filter (fun e => cut.keptDarts.contains e.1) ++ inserted.zip (pat.vertexOf.map (freshV + ·))) p
+  raw.validate
+  let norm ← normalise raw
+  let identity := fun (ds : Labels) => ds.zip ds
+  let geom := Geometry.mk raw norm.graph (identity cut.keptDarts)
+    (ports.map (fun (d,e) => (d,e,false))) (identity norm.graph.darts)
+    (List.replicate norm.loops 0 ++ pat.coeff) norm.loops
+  return ⟨norm.graph, ← geom.transport t.signs, normalize (mul t.coeff geom.factor)⟩
+
+/-- Enumerate simple polygons as walks of outgoing darts. No edge can be
+immediately retraced, including at the closing vertex of a bigon. -/
+private def walk (g : Graph) (first : Nat) (seen path : Labels)
+    (incoming : Nat) : Nat → Check (Option Labels)
+  | 0 => do
+    let v ← get g.inc incoming
+    return if v == first && path.head? != some incoming then some path else none
+  | k+1 => do
+    let v ← get g.inc incoming
+    if seen.contains v then return none
+    for d in (g.star v).erase incoming do
+      if let some found ← walk g first (v::seen) (path ++ [d]) (← get g.partner d) k then
+        return some found
+    return none
+
+private def polygon (g : Graph) (k : Nat) : Check (Option Cut) := do
+  for (d,v) in g.inc do
+    if let some path ← walk g v [v] [d] (← get g.partner d) (k-1) then
+      let mut darts := []
+      for (out,i) in path.zipIdx do
+        let inn ← get g.partner path[(i+k-1)%k]!
+        let [leg] := ((g.star (← get g.inc out)).erase inn).erase out | throw "non-cubic polygon"
+        darts := darts ++ [leg,inn,out]
+      return some (← checkOccurrence g ((List.range darts.length).zip darts)
+        (if k == 2 then .bigon else .square))
+  return none
+
+def reduction (g : Graph) : Check (Option (LocalRule × Cut)) := do
+  if let some cut ← polygon g 2 then return some (.bigon,cut)
+  if let some cut ← polygon g 4 then return some (.square,cut)
+  return none
+
+structure DirectResult where
+  branches : Nat := 0
+  leaves : Nat := 0
+  top : State := []
+
+/-- Expand every branch separately. Strict decrease in vertex count after
+the fundamental expansion supplies the recursion bound. -/
+private def reduceTerm (t : Contribution) (acc : DirectResult) : Nat → Check DirectResult
+  | 0 => throw "reduction exceeded vertex bound"
+  | fuel+1 => do
+    let some (rule,cut) ← reduction t.graph | return {acc with
+      leaves := acc.leaves + 1
+      top := if t.graph.vertices.length == 22 then t :: acc.top else acc.top}
+    let mut next := {acc with branches := acc.branches + rule.rhs.length}
+    for pat in rule.rhs do
+      let u ← substitute t cut pat
+      ensure (u.graph.vertices.length < t.graph.vertices.length) "reduction did not decrease vertex count"
+      next ← reduceTerm u next fuel
+    return next
+
+def reduce0254 : Check DirectResult := do
+  let (t,cut) ← initial0254
+  let mut acc : DirectResult := {branches := LocalRule.fundamental.rhs.length}
+  for pat in LocalRule.fundamental.rhs do
+    let u ← substitute t cut pat
+    acc ← reduceTerm u acc (u.graph.vertices.length+1)
+  return acc
+
+end E6Replay

@@ -18,4 +18,7 @@ lean_exe cert_check where
   root := `Certificates.CertCheck
 
 lean_exe e6_prefix where
-  root := `Certificates.E6Prefix
+  root := `Certificates.E6PrefixMain
+
+lean_exe e6_cancel where
+  root := `Certificates.E6Cancellation

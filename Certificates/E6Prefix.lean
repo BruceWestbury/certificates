@@ -146,7 +146,7 @@ private def regression222 (st : Step) (r : StepResult) (marked : Graph) : Check 
       "unexpected oriented square output"
   ensure (sameLabels sizes [10,8,8]) "wrong sizes after the square"
 
-private def replay (j : Lean.Json) (limit : Option Nat) : Check (List String) := do
+def replay0253 (j : Lean.Json) (limit : Option Nat) : Check (State × List String) := do
   ensure ((← asString (← getObjVal j "format")) == "source_reduction_certificate" &&
     (← asNat (← getObjVal j "version")) == 2 &&
     (← asString (← getObjVal j "source_key")) == source0253Key) "expected E6 V2 source 0253"
@@ -185,20 +185,12 @@ private def replay (j : Lean.Json) (limit : Option Nat) : Check (List String) :=
       for (terms,idx) in r.outputs.zipIdx do
         let c := terms.map Contribution.coeff
         messages := messages ++ [s!"  branch {idx}: {terms.head!.graph.vertices.length} vertices, coefficients {c}"]
-  return messages ++ [s!"PASS: {stepCount} stored combinations and {count} replacement branches checked"]
+  return (state, messages ++ [s!"PASS: {stepCount} stored combinations and {count} replacement branches checked"])
 
 /-- Replay the original regression prefix through zero-based step 222. -/
-def runPrefix (j : Lean.Json) := replay j (some 223)
+def runPrefix (j : Lean.Json) := (replay0253 j (some 223)).map Prod.snd
 
 /-- Replay every recorded step of source 0253. -/
-def runReplay (j : Lean.Json) := replay j none
+def runReplay (j : Lean.Json) := (replay0253 j none).map Prod.snd
 
 end E6Replay
-
-def main (args : List String) : IO UInt32 := do
-  let [path] := args | IO.eprintln "usage: lake exe e6_prefix <sources_0253.json>"; return 2
-  let input ← IO.FS.readFile path
-  match Lean.Json.parse input >>= E6Replay.runReplay with
-  | .error e => IO.eprintln s!"FAIL: {e}"; return 1
-  | .ok messages => for line in messages do IO.println line
-                    return 0

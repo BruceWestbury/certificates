@@ -99,3 +99,25 @@ Printed polynomial coefficients are ordered from constant term upwards.
 
 The executable replays every recorded step and reports the zero-based step
 index on a substitution or combination failure.
+
+## Oriented 22-vertex cancellation for sources 0254 and 0253
+
+```bash
+lake exe e6_cancel projects/e6/t22/sources_0253.json
+lake exe e6_cancel projects/e6/t22/sources_0253.json projects/e6/t22/sources_0254.json
+```
+
+Both commands replay the stored 0253 trace and independently reduce source 0254
+from the graph6 key in record 254 of the E6 t22 witness catalogue
+(`BruceWestbury/cubic-jordan`, commit `3d802b96e56b17ec903587f94c65c0a1d4967aa8`,
+`projects/e6/cache/witnesses_t22.json`). The unique bivalent neighbour identifies
+the incoming leg at the five-star. The checker expands all seven ordered RHS
+patterns, then reduces each branch by bigons and squares until it is irreducible.
+It compares every terminal 22-vertex contribution with the 0253 term by checking
+vertex and dart bijections, incidence, partners, and every dart sign. The weight
+of 0253 is `-1/2` in the comparison.
+
+The two-file command also checks the ordered substitutions and intermediate
+V2 combinations recorded in the supplied 0254 file. It separately tests its
+terminal 22-vertex terms against 0253, including direct sign equality when
+the two files use identical graph labels.
