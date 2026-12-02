@@ -42,10 +42,11 @@ structure Context where
   first : Bool
 
 def Context.portSign (c : Context) (i : Nat) := if i%2 == 0 then c.first else !c.first
-def Context.sockets (c : Context) := (List.range 4).map (fun i => (c.base+i, some (c.portSign i)))
-def Context.valid (c : Context) : Bool := Id.run do
+def Context.socketsFor (c : Context) (count : Nat) := (List.range count).map (fun i => (c.base+i, some (c.portSign i)))
+def Context.sockets (c : Context) := c.socketsFor 4
+def Context.validFor (c : Context) (count : Nat) : Bool := Id.run do
   let outside := c.exterior.flatten
-  let ends := outside ++ c.sockets
+  let ends := outside ++ c.socketsFor count
   return outside.all (fun d => d.1 < c.base) &&
     c.exterior.all (fun s => s.length == 3 && s.all (fun p => p.2.isSome && p.2 == s.head!.2)) &&
     (ends.map Prod.fst).Nodup && sameLabels (domain c.wires) (ends.map Prod.fst) &&
@@ -54,15 +55,20 @@ def Context.valid (c : Context) : Bool := Id.run do
       | some (some u), some (some v) => u != v
       | _, _ => false)
 
+def Context.valid (c : Context) := c.validFor 4
+
 private def star (ds : Labels) (b : Bool) : Star := ds.map (fun d => (d,some b))
 private def edge (a b : Nat) : LabelMap := [(a,b),(b,a)]
 
-/-- Cyclic order 0,1,2,3. At vertex i the two internal darts are
-base+4+i (towards i+1) and base+8+i (from i-1). -/
-def Context.square (c : Context) : Net :=
-  let k := c.base
-  ⟨c.exterior ++ (List.range 4).map (fun i => star [k+i,k+4+i,k+8+i] (c.portSign i)),
-   c.wires ++ (List.range 4).flatMap (fun i => edge (k+4+i) (k+8+((i+1)%4)))⟩
+/-- At each polygon vertex the darts are its socket, its edge to the
+next vertex, and its edge from the preceding vertex. For k = 2 the two
+internal edges are distinct parallel edges with opposite directions of traversal. -/
+def Context.polygon (c : Context) (k : Nat) : Net :=
+  let b := c.base
+  ⟨c.exterior ++ (List.range k).map (fun i => star [b+i,b+k+i,b+2*k+i] (c.portSign i)),
+   c.wires ++ (List.range k).flatMap (fun i => edge (b+k+i) (b+2*k+((i+1)%k)))⟩
+
+def Context.square (c : Context) : Net := c.polygon 4
 
 def Context.tree (c : Context) : Net :=
   let k := c.base

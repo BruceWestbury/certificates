@@ -1,4 +1,5 @@
 import Certificates.E6Direct
+import Certificates.E6OrdinaryReplay
 
 namespace E6Replay
 open Polynomial
@@ -115,13 +116,9 @@ def storedReplay (j : Lean.Json) (key : String) : Check (State × String) := do
   let some rc := st.replacementCertificates[0]? | throw "missing first branch"
   let (chart,signs) ← storedSourceChart raw (← displayedSource key)
     st.occurrence.dartMap.toList rc.complementIsomorphism
-  let mut state := [Contribution.mk raw signs [1]]
-  let mut count := 0
-  for (entry,i) in steps.toList.zipIdx do
-    let result ← (do replayStep state (← decodeStep entry) (if i == 0 then some chart else none)).mapError
-      (fun e => s!"step {i}: {e}")
-    state := result.state
-    count := count + result.outputs.length
+  let initialState := [Contribution.mk raw signs [1]]
+  let expansion ← (replayStep initialState st (some chart)).mapError (fun e => s!"step 0: {e}")
+  let (state,count) ← replayOrdinaryTail expansion.state steps.toList.tail 1 expansion.outputs.length
   for u in state do
     ensure ((← reduction u.graph).isNone) "trace ends with a reducible term"
   return (state,s!"{steps.size} stored combinations and {count} replacement branches checked")
