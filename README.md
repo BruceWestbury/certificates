@@ -167,10 +167,42 @@ the factor is `2n(n+3)`.
 `E6Replay.replayOrdinaryTail_sound` proves by induction that any successful
 sequence of stored steps after the initial expansion preserves the represented
 element. The generic V2 replay runs this function on the JSON entries starting
-at zero-based step 1. The initial seven-term expansion and the independent
-direct reducer still require soundness proofs.
+at zero-based step 1.
 
 Build with `lake build Certificates.E6OrdinaryReplay`. Run
 `lake env lean --run Certificates/E6BigonTests.lean projects/e6/t22/sources_0253.json`
 to check that changing a through-strand orientation or dropping a loop factor
 is rejected and that both replay paths agree on the full oriented 0253 state.
+
+## Soundness of the complete stored oriented source relations
+
+`E6Replay.storedReplay_sound` proves that whenever the full V2 checker
+returns a final oriented combination, its class in the oriented diagram
+quotient is zero. The theorem uses the square, bigon and displayed
+seven-term relations. Zero here is the empty *linear combination*.
+The empty *diagram* is a basis diagram and can have a nonzero coefficient.
+
+At step 0, `replayStep_fundamental_derivation` matches the seven recorded
+outputs bijectively with the three trees of coefficient +1 and four
+strand-and-vertex fillings of coefficient −6 in a single exterior. Socket
+zero is incoming and the other four sockets are outgoing. The checker
+identifies all five positions in the source chart, checks the signed
+wiring of every filling, and accounts for strand closures and collection.
+`sourceReplay_derivation` composes this zero relation with the ordinary
+replay derivation through the last stored step.
+
+Run the full proof-carrying checker on both original traces with
+
+```bash
+lake exe e6_cancel projects/e6/t22/sources_0253.json projects/e6/t22/sources_0254.json
+```
+
+The two-file run also compares the final oriented 0253 state with the
+regression replay and checks its 22-vertex cancellation against 0254. For
+the negative controls, run `lake env lean --run Certificates/E6FundamentalTests.lean`
+with the same two paths. They check duplication of a tree, reversal of all
+orientations, and displacement of the distinguished socket. Each mutation
+still gives the original first stored combination after forgetting orientations.
+
+The independent direct reducer used for the five smaller auxiliary sources
+requires a separate soundness theorem.

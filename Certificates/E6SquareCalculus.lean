@@ -44,9 +44,9 @@ structure Context where
 def Context.portSign (c : Context) (i : Nat) := if i%2 == 0 then c.first else !c.first
 def Context.socketsFor (c : Context) (count : Nat) := (List.range count).map (fun i => (c.base+i, some (c.portSign i)))
 def Context.sockets (c : Context) := c.socketsFor 4
-def Context.validFor (c : Context) (count : Nat) : Bool := Id.run do
+def Context.validWith (c : Context) (sockets : Star) : Bool := Id.run do
   let outside := c.exterior.flatten
-  let ends := outside ++ c.socketsFor count
+  let ends := outside ++ sockets
   return outside.all (fun d => d.1 < c.base) &&
     c.exterior.all (fun s => s.length == 3 && s.all (fun p => p.2.isSome && p.2 == s.head!.2)) &&
     (ends.map Prod.fst).Nodup && sameLabels (domain c.wires) (ends.map Prod.fst) &&
@@ -55,10 +55,12 @@ def Context.validFor (c : Context) (count : Nat) : Bool := Id.run do
       | some (some u), some (some v) => u != v
       | _, _ => false)
 
+def Context.validFor (c : Context) (count : Nat) := c.validWith (c.socketsFor count)
+
 def Context.valid (c : Context) := c.validFor 4
 
-private def star (ds : Labels) (b : Bool) : Star := ds.map (fun d => (d,some b))
-private def edge (a b : Nat) : LabelMap := [(a,b),(b,a)]
+def star (ds : Labels) (b : Bool) : Star := ds.map (fun d => (d,some b))
+def edge (a b : Nat) : LabelMap := [(a,b),(b,a)]
 
 /-- At each polygon vertex the darts are its socket, its edge to the
 next vertex, and its edge from the preceding vertex. For k = 2 the two
@@ -113,5 +115,43 @@ def denote (s : State) : Space := Quot.mk _ (expr s)
 
 theorem denote_eq {s t : State} (h : Derives (expr s) (expr t)) : denote s = denote t :=
   Quot.sound h
+
+private theorem insert_sound (s : State) (t : Contribution) :
+    Derives (term t :: expr s) (expr (insertTerm s t)) := by
+  by_cases ht : t.coeff = []
+  · have hz : Derives [term t] [] := by simpa [term,ht] using Derives.zero (diagram t)
+    cases s <;> simpa [insertTerm,ht,expr] using hz.append (Derives.refl _)
+  · induction s with
+    | nil => simpa [insertTerm,ht,expr] using Derives.refl [term t]
+    | cons a s ih =>
+      by_cases same : a.graph = t.graph ∧ a.signs = t.signs
+      · have hd : diagram t = diagram a := by simp [diagram,same.1,same.2]
+        let c := normalize (add a.coeff t.coeff)
+        have comb : Derives [term a,term t] [(c,diagram a)] := by
+          simpa [term,c,hd] using Derives.collect a.coeff t.coeff (diagram a)
+        have swap : Derives (term t :: term a :: expr s) (term a :: term t :: expr s) :=
+          .perm (.swap _ _ _)
+        have h := swap.trans (comb.append (.refl (expr s)))
+        by_cases hc : c = []
+        · have hz := (Derives.zero (diagram a)).append (.refl (expr s))
+          rw [hc] at h
+          change normalize (add a.coeff t.coeff) = [] at hc
+          simpa [insertTerm,ht,same.1,same.2,hc,expr]
+            using h.trans hz
+        · change normalize (add a.coeff t.coeff) ≠ [] at hc
+          simpa [insertTerm,ht,same.1,same.2,hc,expr,term,diagram,c] using h
+      · have sw : Derives (term t :: term a :: expr s) (term a :: term t :: expr s) :=
+          .perm (.swap _ _ _)
+        simpa [insertTerm,ht,same,expr] using sw.trans ((Derives.refl [term a]).append ih)
+
+theorem fold_sound (s ts : State) :
+    Derives (expr (s ++ ts)) (expr (ts.foldl insertTerm s)) := by
+  induction ts generalizing s with
+  | nil => simp [Derives.refl]
+  | cons t ts ih =>
+    have h := ((Derives.perm (List.perm_append_singleton (term t) (expr s))).trans
+      (insert_sound s t)).append (Derives.refl (expr ts))
+    exact (by simpa [expr,List.append_assoc] using h : Derives (expr (s ++ t::ts))
+      (expr (insertTerm s t ++ ts))).trans (ih (insertTerm s t))
 
 end E6Replay.Square

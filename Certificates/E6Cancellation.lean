@@ -1,5 +1,5 @@
 import Certificates.E6Direct
-import Certificates.E6OrdinaryReplay
+import Certificates.E6SourceSound
 
 namespace E6Replay
 open Polynomial
@@ -100,9 +100,14 @@ private def storedSourceChart (raw displayed : Graph) (occ : LabelMap)
   let moved ← dm.mapM fun (d,e) => do return (e,← signAt s d)
   return (⟨g,dm,vm,s⟩,← orient raw moved (some site))
 
-/-- Verify a complete stored V2 trace, binding its initial graph and marked
-edge to an independently supplied catalogue key. Reject truncated reductions. -/
-def storedReplay (j : Lean.Json) (key : String) : Check (State × String) := do
+structure StoredSource where
+  initial : Contribution
+  chart : SourceChart
+  first : Step
+  remaining : List Lean.Json
+
+/-- Bind the raw source and its distinguished edge to the supplied catalogue key. -/
+def prepareStoredSource (j : Lean.Json) (key : String) : Check StoredSource := do
   ensure ((← asString (← getObjVal j "format")) == "source_reduction_certificate" &&
     (← asNat (← getObjVal j "version")) == 2 && (← asString (← getObjVal j "source_key")) == key)
     "wrong V2 format, version or source"
@@ -116,12 +121,31 @@ def storedReplay (j : Lean.Json) (key : String) : Check (State × String) := do
   let some rc := st.replacementCertificates[0]? | throw "missing first branch"
   let (chart,signs) ← storedSourceChart raw (← displayedSource key)
     st.occurrence.dartMap.toList rc.complementIsomorphism
-  let initialState := [Contribution.mk raw signs [1]]
-  let expansion ← (replayStep initialState st (some chart)).mapError (fun e => s!"step 0: {e}")
-  let (state,count) ← replayOrdinaryTail expansion.state steps.toList.tail 1 expansion.outputs.length
-  for u in state do
+  return ⟨⟨raw,signs,[1]⟩,chart,st,steps.toList.tail⟩
+
+/-- A successful full V2 replay carries a derivation of the final zero relation. -/
+def storedReplayCertified (j : Lean.Json) (key : String) :
+    Check {out : State × String // Fundamental.Derives [] (Square.expr out.1)} := do
+  let src ← prepareStoredSource j key
+  let final ← checkedSourceSteps [src.initial] src.chart src.first src.remaining
+  for u in final.val.1 do
     ensure ((← reduction u.graph).isNone) "trace ends with a reducible term"
-  return (state,s!"{steps.size} stored combinations and {count} replacement branches checked")
+  let report := s!"{src.remaining.length + 1} stored combinations and {final.val.2} replacement branches checked"
+  return ⟨(final.val.1,report),final.property⟩
+
+def storedReplay (j : Lean.Json) (key : String) : Check (State × String) :=
+  (storedReplayCertified j key).map Subtype.val
+
+/-- A successful run on the full stored file gives a vanishing oriented
+relation, including validation of the marked source and the terminal state. -/
+theorem storedReplay_sound {j key out} (accepted : storedReplay j key = .ok out) :
+    Fundamental.denote out.1 = Fundamental.zero := by
+  cases h : storedReplayCertified j key with
+  | error e => simp [storedReplay,h,Except.map] at accepted
+  | ok checked =>
+    have eqn : checked.val = out := by simpa [storedReplay,h,Except.map] using accepted
+    rw [←eqn]
+    exact Fundamental.vanishes checked.property
 
 def compareTop (left right : State) : Check (List String) := do
   let [d] := left.filter (fun t => t.graph.vertices.length == 22) | throw "expected one 0253 top term"

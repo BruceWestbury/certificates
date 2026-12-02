@@ -1,4 +1,4 @@
-import Certificates.E6BigonCalculus
+import Certificates.E6FundamentalCheck
 
 namespace E6Replay.Square
 open Polynomial
@@ -114,44 +114,6 @@ private def checkInputs (checker : RowChecker) (st : Step) (r : StepResult) (s :
       let rest ← checkInputs checker st r ts i
       return ⟨t::rest.val,checker.append (checker.lift (.refl [term t])) rest.property⟩
 
-private theorem insert_sound (s : State) (t : Contribution) :
-    Derives (term t :: expr s) (expr (insertTerm s t)) := by
-  by_cases ht : t.coeff = []
-  · have hz : Derives [term t] [] := by simpa [term,ht] using Derives.zero (diagram t)
-    cases s <;> simpa [insertTerm,ht,expr] using hz.append (Derives.refl _)
-  · induction s with
-    | nil => simpa [insertTerm,ht,expr] using Derives.refl [term t]
-    | cons a s ih =>
-      by_cases same : a.graph = t.graph ∧ a.signs = t.signs
-      · have hd : diagram t = diagram a := by simp [diagram,same.1,same.2]
-        let c := normalize (add a.coeff t.coeff)
-        have comb : Derives [term a,term t] [(c,diagram a)] := by
-          simpa [term,c,hd] using Derives.collect a.coeff t.coeff (diagram a)
-        have swap : Derives (term t :: term a :: expr s) (term a :: term t :: expr s) :=
-          .perm (.swap _ _ _)
-        have h := swap.trans (comb.append (.refl (expr s)))
-        by_cases hc : c = []
-        · have hz := (Derives.zero (diagram a)).append (.refl (expr s))
-          rw [hc] at h
-          change normalize (add a.coeff t.coeff) = [] at hc
-          simpa [insertTerm,ht,same.1,same.2,hc,expr]
-            using h.trans hz
-        · change normalize (add a.coeff t.coeff) ≠ [] at hc
-          simpa [insertTerm,ht,same.1,same.2,hc,expr,term,diagram,c] using h
-      · have sw : Derives (term t :: term a :: expr s) (term a :: term t :: expr s) :=
-          .perm (.swap _ _ _)
-        simpa [insertTerm,ht,same,expr] using sw.trans ((Derives.refl [term a]).append ih)
-
-private theorem fold_sound (s ts : State) :
-    Derives (expr (s ++ ts)) (expr (ts.foldl insertTerm s)) := by
-  induction ts generalizing s with
-  | nil => simp [Derives.refl]
-  | cons t ts ih =>
-    have h := ((Derives.perm (List.perm_append_singleton (term t) (expr s))).trans
-      (insert_sound s t)).append (Derives.refl (expr ts))
-    exact (by simpa [expr,List.append_assoc] using h : Derives (expr (s ++ t::ts))
-      (expr (insertTerm s t ++ ts))).trans (ih (insertTerm s t))
-
 def uncollected (s : State) (r : StepResult) : State :=
   s.filter (fun t => !(t.graph == r.host)) ++ r.outputs.flatten
 
@@ -189,7 +151,11 @@ def replayStep (s : State) (st : Step) (first : Option SourceChart) : Check Step
   | .square => let _ ← Square.certifyStep s st r; return r
   | .bigon => let _ ← Square.certifyBigonStep s st r; return r
   | .fundamental =>
-    if first.isSome then return r else throw "unexpected fundamental expansion"
+    match first with
+    | none => throw "unexpected fundamental expansion"
+    | some chart =>
+      let _ ← Fundamental.certifyStep s chart st r
+      return r
 
 theorem replayStep_square_derivation {s st first r}
     (rule : LocalRule.decode st.rule = .ok .square)
