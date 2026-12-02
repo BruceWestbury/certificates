@@ -24,7 +24,7 @@ $$
 
 Here catalogue source 254 at 22 vertices (display index 74) is combined with $-\tfrac12$ times source 253. Their 22-vertex terms cancel with the arrows preserved. Five smaller source relations eliminate the remaining nonempty diagrams, giving $144p_E(n)[\varnothing]=0$. The factor $144$ is invertible over $\mathbb Z[1/6]$, so this gives the monic relation. [E₆ theorem in Lean](Certificates/E6ObstructionClosed.lean)
 
-These are the obstruction polynomials in Theorems 3.3 and 4.3 of Bruce Westbury’s *Cubic Jordan algebras are not a series*. The paper gives the diagrammatic presentations and their algebraic motivation. [Read the paper](https://arxiv.org/abs/2606.23555)
+The diagrammatic presentations and their algebraic motivation are given in Bruce Westbury’s arXiv preprint. The two obstruction polynomials appear in Theorems 3.3 and 4.3 of [*Cubic Jordan algebras are not a series* (arXiv:2606.23555)](https://arxiv.org/abs/2606.23555).
 
 ## Reproduce both certificates
 
