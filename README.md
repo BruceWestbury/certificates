@@ -1,237 +1,96 @@
-# Trivalent Graph Certificates
+# Lean verification of the F₄ and E₆ obstruction polynomials
 
-Lean-checked certificates for obstruction computations in diagrammatic
-trivalent graph theories.
+Reproducibility supplement to Bruce Westbury, *Cubic Jordan algebras are not a series*
+([arXiv:2606.23555](https://arxiv.org/abs/2606.23555)). This package verifies
+one explicit scalar obstruction in each diagram presentation. The variable
+(n) is the value of a detached circle. In each theorem the indicated
+polynomial times the empty diagram equals zero in the presented quotient.
 
-This repository accompanies the experimental Sage/Python code in
-`cubic-jordan` and `trivalent-graphs`.
+## Run from a clean checkout or extracted archive
 
-The purpose of this repository is *not* to reproduce the large graph
-search computations. Instead, it verifies finite exported certificates
-produced by those computations.
+On Linux or macOS, use Python 3.8 or later, `tar`, and the official Lean
+4.30.0 toolchain (including Lake and a working native compiler/linker).
+With [Elan](https://lean-lang.org/install/) installed, the pinned toolchain
+can be installed once using `elan toolchain install leanprover/lean4:v4.30.0`.
 
-## Philosophy
+From the directory containing this README run
 
-The architecture has two layers.
-
-### 1. Certificate generation (Python/Sage)
-
-The Sage code:
-- generates closed trivalent graphs,
-- constructs source graphs and local substitution sites,
-- computes relations,
-- performs reductions and evaluations,
-- discovers obstruction witnesses,
-- exports finite JSON certificates.
-
-These computations are exploratory and computationally intensive.
-
-### 2. Certificate verification (Lean)
-
-Lean reads the exported JSON certificates and verifies:
-- graph structure,
-- local substitutions,
-- occurrence maps,
-- replacement correctness,
-- reduction traces,
-- linear combination arithmetic,
-- polynomial identities.
-
-Lean does *not* search for reductions or generate graphs.
-
-The trusted core is therefore reduced to:
-- Lean,
-- the certificate checker,
-- the finite exported certificate data.
-
-## Current target
-
-The initial goal is certification of the F4 obstruction polynomial at
-`t = 16`.
-
-The certificate states that certain explicitly listed local relations
-evaluate to rational multiples of the obstruction polynomial
-
-\[
-n(n-26)(n-14)(n-8)(n-5)(n+1)(n+2)(n-2)^2.
-\]
-
-The long-term goal is to extend this to:
-- E6 obstruction witnesses,
-- reduction traces,
-- overlap/critical-pair certificates,
-- eventually more general diagrammatic rewriting systems.
-
-## Repository structure
-
-```text
-certificates/
-    exported JSON certificates
-
-Lean/
-    Lean source files
-
-scripts/
-    utilities for importing or validating certificates
-
-docs/
-    notes and examples
+```sh
+python3 verify.py
 ```
 
-The Sage/Python code used to generate the certificates is not required for
-verification and is not executed during the checking process.
+The first run builds the dependencies and both checkers from source.
+Allow several minutes and a few GB of disk space. All nine pinned package
+sources and both E₆ traces are included. After toolchain installation the
+verification runs offline. It requires neither Sage nor a GitHub checkout.
+Use `python3 verify.py f4` or `python3 verify.py e6` to reproduce just one case.
+The script checks SHA-256 digests, stops at the first failure, and exits with
+status zero on success. The all-cases run ends with `PASS: all verification complete.`
+Subsequent runs reuse the local build. Extract a fresh copy to repeat a cold build.
 
-## Complete oriented E6 replay for source 0253
+## Results
 
-Run from the repository root with the local V2 source file available.
+| Case | Monic obstruction polynomial | Multiplier in the original witness |
+| --- | --- | --- |
+| F₄, t = 16, catalogue index 89 | `n*(n-26)*(n-14)*(n-8)*(n-5)*(n-2)^2*(n+1)*(n+2)` | −9/32 |
+| E₆, t = 22, sources 0253 and 0254 with five auxiliary sources | `n^2*(n+3)^2*(n+1)*(n-1)*(n-3)^2*(n-6)*(n-9)*(n-15)*(n-27)` | 144 |
 
-```bash
-lake exe e6_prefix projects/e6/t22/sources_0253.json
-```
+The run prints the derived expanded polynomials as well as the factorizations.
+The F₄ module proves the raw relation and the monic relation independently
+by rescaling the seven source weights. The E₆ theorem is stated with its
+factor 144. Both multipliers are nonzero rational units.
 
-The checker starts with the distinguished leg incoming. It verifies the
-first label conversion, each ordered rule application, bivalent suppression,
-loop factors and the final relabellings. It keeps separate coefficients for
-the dart orientations on each labelled graph and checks the stored combination
-after every step. The regression checks at zero-based steps 193 and 222 follow
-the same 12-vertex graph through collection and its subsequent square reduction.
-Printed polynomial coefficients are ordered from constant term upwards.
+## What to inspect
 
-The executable replays every recorded step and reports the zero-based step
-index on a substitution or combination failure.
+**E₆.** The Lean sources, `lakefile.lean`, `lake-manifest.json` and
+`lean-toolchain` are taken from the certificates commit
+`e28f9f7f2aa9357cd5d9149431879a2dca204fe0` (all original Lean source files
+are preserved byte for byte). The two-file run checks 663 and 768 stored
+combinations, respectively, and 1,093 and 1,258 replacement branches.
+It compares the 22-vertex terms by a sign-preserving isomorphism before
+forgetting orientations. Their coefficients are 2 for 0253 and 1 for 0254;
+the weights −1/2 and 1 cancel them. The closed theorem uses the direct
+reduction of all seven sources; the JSON replay provides a separate check.
+See [the theorem](Certificates/E6ObstructionClosed.lean),
+[the witness](Certificates/E6Obstruction.lean), and the original
+[checker documentation](Referee/README-e28f9f7.md).
 
-## Oriented 22-vertex cancellation for sources 0254 and 0253
+**F₄.** The referee supplement supplies a new direct verification. It
+contracts edge (2,13) of `f4_closed_t16_012` and checks the resulting
+four-star against catalogue source 89 (display index 25). For this source
+and each of six supporting sources it glues the three trees with coefficient
+1 and the three pairings with coefficient −2 into the same four-socket
+exterior. The ordinary reductions use the lollipop, bigon, triangle and
+square relations. The checker validates socket valences, reconstructs
+each polygon in its exterior, suppresses bivalent sockets, counts circles
+and checks injective relabellings and the complete edge multiset for
+terminal matches. It derives the seven weighted rows and requires the
+empty diagram alone with the specified coefficient. The square relation is
+an input relation of the presentation used here. See
+[the local rules and witness](Certificates/F4Obstruction.lean) and
+[the closed theorems](Certificates/F4ObstructionClosed.lean).
 
-```bash
-lake exe e6_cancel projects/e6/t22/sources_0253.json
-lake exe e6_cancel projects/e6/t22/sources_0253.json projects/e6/t22/sources_0254.json
-```
+**Proof boundary.** The named results are `F4.scalarObstruction` and
+`E6Replay.scalarObstruction`. Each closed equality depends on the standard
+Lean axioms and one compiler-trusted `native_decide` result establishing
+acceptance of its concrete computation. The all-cases run prints the
+actual axiom lists. The F₄ raw-witness theorem has its own native check.
+The claims concern these witnesses in the stated presentations. They do
+not require confluence, completeness of the graph catalogue, or minimality
+of either polynomial.
 
-Both commands replay the stored 0253 trace and independently reduce source 0254
-from the graph6 key in record 254 of the E6 t22 witness catalogue
-(`BruceWestbury/cubic-jordan`, commit `3d802b96e56b17ec903587f94c65c0a1d4967aa8`,
-`projects/e6/cache/witnesses_t22.json`). The unique bivalent neighbour identifies
-the incoming leg at the five-star. The checker expands all seven ordered RHS
-patterns, then reduces each branch by bigons and squares until it is irreducible.
-It compares every terminal 22-vertex contribution with the 0253 term by checking
-vertex and dart bijections, incidence, partners, and every dart sign. The weight
-of 0253 is `-1/2` in the comparison.
+## Data and provenance
 
-The two-file command also checks the ordered substitutions and intermediate
-V2 combinations recorded in the supplied 0254 file. It separately tests its
-terminal 22-vertex terms against 0253, including direct sign equality when
-the two files use identical graph labels.
-
-## Oriented E6 obstruction
-
-```bash
-lake exe e6_obstruction projects/e6/t22/sources_0253.json
-```
-
-The checker applies the seven weights at the initial fundamental expansions.
-It reduces 0254 at weight 1 and 0253 at weight −1/2, and compares the entire
-weighted 0253 row with the stored V2 replay. For the five smaller sources
-it constructs the marked five-star from each cubic parent and contraction
-interval. The parent keys, intervals, and weights are in
-`Certificates/E6Obstruction.lean`.
-
-`reduceSource_sound` proves vanishing for the complete, unfiltered direct
-reduction. Each derivation tracks the initial seven terms through every
-bigon and square replacement. Across source rows, `collectOriented`
-checks a sign-preserving dart renaming at each merge. The theorem
-`checkObstruction_sound` proves that acceptance implies the following
-equality in the oriented quotient:
-
-$$
-144 n^2(n+3)^2(n+1)(n-1)(n-3)^2(n-6)(n-9)(n-15)(n-27)[\varnothing]=0.
-$$
-
-Run `lake env lean --run Certificates/E6DirectTests.lean` to check that
-the reducer rejects a duplicated tree, a reversed tree, a changed ordinary
-coefficient, and an omitted ordinary branch.
-
-### Closed theorem and rational parameters
-
-Build and import `Certificates.E6ObstructionClosed` to use
-`E6Replay.scalarObstruction`. It states the quotient equality above with
-no hypotheses. `E6Replay.scalarObstruction_derivation` gives the underlying
-derivation. This build reruns the seven fixed direct reductions and requires
-no JSON input.
-
-The closed theorem uses `native_decide` once to establish that the direct
-certificate succeeds. Its axiom report therefore includes one compiler-trusted
-computation in addition to `propext`, `Classical.choice`, and `Quot.sound`.
-The trace-based soundness theorem remains available from
-`Certificates.E6Obstruction` with only those three standard axioms.
-
-`E6Replay.obstructionScalar_eval_zero_iff` proves the rational root list by
-kernel-checked arithmetic. `E6Replay.rationalParameter_mem` applies it to
-any rational evaluation of the quotient that sends zero to zero and sends
-each scalar multiple $p[\varnothing]$ to $p(n)$. Its conclusion is
-$n\in\{-3,-1,0,1,3,6,9,15,27\}$.
-
-## Soundness of an accepted oriented square step
-
-`E6Replay.replayStep_square_sound` proves that if `replayStep` accepts a
-square step, the input and collected output represent the same element of
-the closed oriented diagram quotient in `Certificates/E6SquareCalculus.lean`.
-`replayStep_square_branches` gives the equality with the recorded branches
-before collection for a single selected contribution.
-
-The presentation glues each filling into the same oriented four-socket
-complement. Its three coefficients are `3−n`, `6(n+3)`, and `6(n+3)`,
-with one factor of `n` per detached circle. The soundness check witnesses
-each gluing by a dart renaming which preserves signed vertex stars and
-partners. This supplements the existing V2 checks.
-
-Build with `lake build Certificates.E6SquareCheck`. Run the step-222
-negative control with
-`lake env lean --run Certificates/E6SquareTests.lean projects/e6/t22/sources_0253.json`.
-
-## Soundness of bigons and of the ordinary replay
-
-`E6Replay.replayStep_bigon_sound` identifies the input of an accepted
-bigon step with its collected output in the quotient by the oriented square
-and bigon relations. The local factor is `2(n+3)`. If the two boundary
-positions are paired in the complement, the smoothing closes a circle and
-the factor is `2n(n+3)`.
-
-`E6Replay.replayOrdinaryTail_sound` proves by induction that any successful
-sequence of stored steps after the initial expansion preserves the represented
-element. The generic V2 replay runs this function on the JSON entries starting
-at zero-based step 1.
-
-Build with `lake build Certificates.E6OrdinaryReplay`. Run
-`lake env lean --run Certificates/E6BigonTests.lean projects/e6/t22/sources_0253.json`
-to check that changing a through-strand orientation or dropping a loop factor
-is rejected and that both replay paths agree on the full oriented 0253 state.
-
-## Soundness of the complete stored oriented source relations
-
-`E6Replay.storedReplay_sound` proves that whenever the full V2 checker
-returns a final oriented combination, its class in the oriented diagram
-quotient is zero. The theorem uses the square, bigon and displayed
-seven-term relations. Zero here is the empty *linear combination*.
-The empty *diagram* is a basis diagram and can have a nonzero coefficient.
-
-At step 0, `replayStep_fundamental_derivation` matches the seven recorded
-outputs bijectively with the three trees of coefficient +1 and four
-strand-and-vertex fillings of coefficient −6 in a single exterior. Socket
-zero is incoming and the other four sockets are outgoing. The checker
-identifies all five positions in the source chart, checks the signed
-wiring of every filling, and accounts for strand closures and collection.
-`sourceReplay_derivation` composes this zero relation with the ordinary
-replay derivation through the last stored step.
-
-Run the full proof-carrying checker on both original traces with
-
-```bash
-lake exe e6_cancel projects/e6/t22/sources_0253.json projects/e6/t22/sources_0254.json
-```
-
-The two-file run also compares the final oriented 0253 state with the
-regression replay and checks its 22-vertex cancellation against 0254. For
-the negative controls, run `lake env lean --run Certificates/E6FundamentalTests.lean`
-with the same two paths. They check duplication of a tree, reversal of all
-orientations, and displacement of the distinguished socket. Each mutation
-still gives the original first stored combination after forgetting orientations.
+- `data/e6/sources_0253.json` and `sources_0254.json` are the two original
+  V2 exports supplied for the revision. Their digests are in `SHA256SUMS`.
+- Both series use the [cubic-jordan catalogue](https://github.com/BruceWestbury/cubic-jordan/tree/3d802b96e56b17ec903587f94c65c0a1d4967aa8).
+  `data/f4/catalogue-record-0089.json` is the record with index 89 from
+  `projects/f4/cache/witnesses_t16.json` at that revision.
+  `data/f4/elimination.json` records the parent graph6 labels, sites, weights
+  and comparison polynomials from the reconstructed witness. These two
+  files are for inspection. The F₄ proof computes the result from local
+  rules and does not import the listed graph evaluations.
+- `vendor/` contains source archives exported from the exact Git revisions in
+  `lake-manifest.json`, including upstream licences. The driver extracts them
+  under `.lake/offline/` and passes relative path overrides to Lake. No compiled
+  proof objects are distributed. The project licence is in [LICENSE](LICENSE).
