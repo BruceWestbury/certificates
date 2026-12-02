@@ -1,0 +1,166 @@
+{
+  "witness": {
+    "display_index": 25,
+    "index": 89,
+    "multiplier": "-9/32",
+    "normalised_obstruction": "n^9 - 54*n^8 + 971*n^7 - 6934*n^6 + 15144*n^5 + 26704*n^4 - 105296*n^3 + 7584*n^2 + 116480*n",
+    "raw_witness": "-9/32*n^9 + 243/16*n^8 - 8739/32*n^7 + 31203/16*n^6 - 17037/4*n^5 - 15021/2*n^4 + 59229/2*n^3 - 2133*n^2 - 32760*n",
+    "site": [
+      30,
+      35,
+      40,
+      41
+    ],
+    "source_key": "N?C`A@?DOTOc_ok?X??",
+    "factored_target": "n*(n - 26)*(n - 14)*(n - 8)*(n - 5)*(n - 2)**2*(n + 1)*(n + 2)"
+  },
+  "source_construction": {
+    "from_graph": "f4_closed_t16_012",
+    "operation": [
+      2,
+      13
+    ],
+    "parent_graph6": "O???C@_UEGQOAWL?@o@E?"
+  },
+  "witness_relation": {
+    "[]": "3/16*n**8 - 27/4*n**7 + 139/2*n**6 - 289/2*n**5 - 453*n**4 + 808*n**3 + 688*n**2 - 488*n",
+    "f4_closed_t10_000": "-3*n - 2",
+    "f4_closed_t16_012": "1",
+    "f4_closed_t16_019": "2"
+  },
+  "dependencies": {
+    "f4_closed_t10_000": {
+      "source_construction": {
+        "from_graph": "f4_closed_t10_000",
+        "operation": [
+          0,
+          3
+        ],
+        "parent_graph6": "ICOf@pSb?"
+      },
+      "relation": {
+        "[]": "-1/4*n**6 + 27/4*n**5 - 25/2*n**4 - 45*n**3 + 54*n**2 + 72*n",
+        "f4_closed_t10_000": "1"
+      },
+      "depends_on": [],
+      "evaluation": "1/4*n**6 - 27/4*n**5 + 25/2*n**4 + 45*n**3 - 54*n**2 - 72*n",
+      "graph6": "ICOf@pSb?"
+    },
+    "f4_closed_t12_000": {
+      "source_construction": {
+        "from_graph": "f4_closed_t12_000",
+        "operation": [
+          1,
+          6
+        ],
+        "parent_graph6": "K?ABEagE`gH_"
+      },
+      "relation": {
+        "[]": "1/8*n**7 - 19/4*n**6 + 33*n**5 - 5*n**4 - 192*n**3 + 96*n**2 + 232*n",
+        "f4_closed_t12_000": "1"
+      },
+      "depends_on": [],
+      "evaluation": "-1/8*n**7 + 19/4*n**6 - 33*n**5 + 5*n**4 + 192*n**3 - 96*n**2 - 232*n",
+      "graph6": "K?ABEagE`gH_"
+    },
+    "f4_closed_t14_006": {
+      "source_construction": {
+        "from_graph": "f4_closed_t14_006",
+        "operation": [
+          2,
+          7
+        ],
+        "parent_graph6": "M??CBBOQcWAgM?H_?"
+      },
+      "relation": {
+        "[]": "1/64*n**8 - 21/32*n**7 + 199/16*n**6 - 511/8*n**5 - 209/4*n**4 + 733/2*n**3 + 9*n**2 - 402*n",
+        "f4_closed_t12_000": "-1/2*n + 3",
+        "f4_closed_t14_006": "1"
+      },
+      "depends_on": [
+        "f4_closed_t12_000"
+      ],
+      "evaluation": "-5/64*n**8 + 109/32*n**7 - 691/16*n**6 + 1323/8*n**5 + 533/4*n**4 - 1981/2*n**3 + 163*n**2 + 1098*n",
+      "graph6": "M??CBBOQcWAgM?H_?"
+    },
+    "f4_closed_t16_004": {
+      "source_construction": {
+        "from_graph": "f4_closed_t16_004",
+        "operation": [
+          7,
+          15
+        ],
+        "parent_graph6": "O???C@_UEGQOAgIOCo?i?"
+      },
+      "relation": {
+        "[]": "-43/16*n**7 + 59/4*n**6 - 97/4*n**5 - 26*n**4 + 331*n**3 - 132*n**2 - 764*n",
+        "f4_closed_t12_000": "1/2*n**2 - 6*n + 18",
+        "f4_closed_t14_006": "-2",
+        "f4_closed_t16_004": "1"
+      },
+      "depends_on": [
+        "f4_closed_t12_000",
+        "f4_closed_t14_006"
+      ],
+      "evaluation": "1/16*n**9 - 105/32*n**8 + 227/4*n**7 - 3097/8*n**6 + 883*n**5 + 2805/2*n**4 - 6228*n**3 + 794*n**2 + 7136*n",
+      "graph6": "O???C@_UEGQOAgIOCo?i?"
+    },
+    "f4_closed_t16_012": {
+      "source_construction": {
+        "from_graph": "f4_closed_t16_004",
+        "operation": [
+          7,
+          13
+        ],
+        "parent_graph6": "O???C@_UEGQOAgIOCo?i?"
+      },
+      "relation": {
+        "[]": "-3/32*n**8 + 51/16*n**7 - 183/4*n**6 + 253/2*n**5 + 693/2*n**4 - 541*n**3 - 648*n**2 - 64*n",
+        "f4_closed_t16_004": "1",
+        "f4_closed_t16_012": "2"
+      },
+      "depends_on": [
+        "f4_closed_t16_004"
+      ],
+      "evaluation": "-1/32*n**9 + 27/16*n**8 - 959/32*n**7 + 3463/16*n**6 - 2019/4*n**5 - 1749/2*n**4 + 6769/2*n**3 - 73*n**2 - 3536*n",
+      "graph6": "O???C@_UEGQOAWL?@o@E?"
+    },
+    "f4_closed_t16_019": {
+      "source_construction": {
+        "from_graph": "f4_closed_t16_004",
+        "operation": [
+          1,
+          10
+        ],
+        "parent_graph6": "O???C@_UEGQOAgIOCo?i?"
+      },
+      "relation": {
+        "[]": "-3/32*n**8 + 69/16*n**7 - 48*n**6 + 27*n**5 + 413/2*n**4 - 219*n**3 - 52*n**2 + 168*n",
+        "f4_closed_t16_004": "2",
+        "f4_closed_t16_019": "1"
+      },
+      "depends_on": [
+        "f4_closed_t16_004"
+      ],
+      "evaluation": "-1/8*n**9 + 213/32*n**8 - 1885/16*n**7 + 3289/4*n**6 - 1793*n**5 - 6023/2*n**4 + 12675*n**3 - 1536*n**2 - 14440*n",
+      "graph6": "O?AA@?OaF?IADOIG@o?F?"
+    }
+  },
+  "evaluation_order": [
+    "f4_closed_t10_000",
+    "f4_closed_t12_000",
+    "f4_closed_t14_006",
+    "f4_closed_t16_004",
+    "f4_closed_t16_012",
+    "f4_closed_t16_019"
+  ],
+  "elimination_weights": {
+    "f4_closed_t16_019": "-2",
+    "f4_closed_t16_012": "-1/2",
+    "f4_closed_t16_004": "9/2",
+    "f4_closed_t14_006": "9",
+    "f4_closed_t12_000": "-9*n**2/4 + 63*n/2 - 108",
+    "f4_closed_t10_000": "3*n + 2"
+  },
+  "verified_scalar": "-9*n**9/32 + 243*n**8/16 - 8739*n**7/32 + 31203*n**6/16 - 17037*n**5/4 - 15021*n**4/2 + 59229*n**3/2 - 2133*n**2 - 32760*n"
+}

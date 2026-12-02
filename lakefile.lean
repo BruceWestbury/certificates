@@ -16,3 +16,12 @@ lean_exe «polynomial_tests» where
 
 lean_exe cert_check where
   root := `Certificates.CertCheck
+
+lean_exe e6_prefix where
+  root := `Certificates.E6PrefixMain
+
+lean_exe e6_cancel where
+  root := `Certificates.E6CancelMain
+
+lean_exe e6_obstruction where
+  root := `Certificates.E6Obstruction

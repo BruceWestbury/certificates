@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Please cite the version-specific Zenodo DOI assigned to this verification supplement and the accompanying paper."
+title: "Lean verification of the F4 and E6 obstruction polynomials"
+type: software
+authors:
+  - family-names: Westbury
+    given-names: Bruce
+references:
+  - type: unpublished
+    title: "Cubic Jordan algebras are not a series"
+    authors:
+      - family-names: Westbury
+        given-names: Bruce
+    url: "https://arxiv.org/abs/2606.23555"

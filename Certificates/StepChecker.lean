@@ -50,7 +50,7 @@ private def parseRat (s : String) : Except String Rat :=
   | _ => .error s!"malformed rational '{s}'"
 
 /-- Parse a `Coefficient` (array of strings) into a normalized `Poly`. -/
-private def parseCoeff (c : Coefficient) : Except String Poly := do
+def parseCoeff (c : Coefficient) : Except String Poly := do
   let rats ← c.coefficients.toList.mapM parseRat
   return Polynomial.normalize rats
 
