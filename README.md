@@ -81,7 +81,7 @@ docs/
 The Sage/Python code used to generate the certificates is not required for
 verification and is not executed during the checking process.
 
-## Oriented E6 replay through step 222
+## Complete oriented E6 replay for source 0253
 
 Run from the repository root with the local V2 source file available.
 
@@ -97,5 +97,5 @@ after every step. The regression checks at zero-based steps 193 and 222 follow
 the same 12-vertex graph through collection and its subsequent square reduction.
 Printed polynomial coefficients are ordered from constant term upwards.
 
-This executable checks this finite prefix. A general soundness theorem and
-the remaining steps of the obstruction proof are separate work.
+The executable replays every recorded step and reports the zero-based step
+index on a substitution or combination failure.
