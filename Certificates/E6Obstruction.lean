@@ -1,4 +1,4 @@
-import Certificates.E6Cancellation
+import Certificates.E6OrientedCollection
 
 namespace E6Replay
 open Polynomial
@@ -36,44 +36,56 @@ private def auxiliaries : List Auxiliary := [
   ⟨"t18_001", "Q??????wCoOoSOPGD_?R?Cg?b??", (9,0,11), [-144,48,-4]⟩,
   ⟨"t14_000", "M???FAW`agD_K_Q_?", (7,0,8), [4455/2,-3051,1008,-153,17/2]⟩ ]
 
-/-- Each merge requires a checked dart-sign-preserving isomorphism. An
-unmatched term keeps its own coefficient until a later row cancels it. -/
-private def collect (s : State) (t : Contribution) : State :=
-  match s with
-  | [] => if t.coeff.isEmpty then [] else [t]
-  | u::rest =>
-    if t.graph.vertices.length == u.graph.vertices.length && (orientedIso t u).isOk then
-      let c := normalize (add t.coeff u.coeff)
-      if c.isEmpty then rest else {u with coeff := c}::rest
-    else u :: collect rest t
-
-private def addRow (s terms : State) (weight : Poly) : State :=
-  terms.foldl (fun acc t => collect acc {t with coeff := normalize (mul weight t.coeff)}) s
-
-private def expectedScalar : Poly :=
+/-- Coefficient of the empty diagram, stored as the product of its linear factors. -/
+def obstructionScalar : Poly :=
   ([-3,-3,-1,0,0,1,3,3,6,9,15,27] : List Rat).foldl
     (fun p root => mul p [-root,1]) [144]
 
-def checkObstruction (trace : Lean.Json) : Check (List String) := do
-  let (s253,msg) ← replay0253 trace none
-  for t in s253 do
-    ensure ((← reduction t.graph).isNone) "0253 trace ends with a reducible term"
-  let r254 ← reduceSource (← displayedSource source0254Key) (fun _ => true)
-  let top ← compareTop s253 r254.top
-  let mut s := addRow (addRow [] r254.terms [1]) s253 [-1/2]
-  ensure (s.all (fun t => t.graph.vertices.length < 22)) "22-vertex residual"
-  let mut log := [msg.getLast!, top.getLast!, s!"0254: {r254.branches} RHS branches, {r254.leaves} terminal leaves"]
+abbrev VanishingState := {s : State // Fundamental.Derives [] (Square.expr s)}
+
+private def addCertifiedRow (s row : VanishingState) : Check VanishingState := do
+  let result ← collectOriented s.val row.val
+  have together : Fundamental.Derives [] (Square.expr (s.val ++ row.val)) := by
+    simpa [Square.expr] using s.property.append row.property
+  return ⟨result.val,together.trans (.ordinary (.ofSquare result.property))⟩
+
+/-- The seven source weights enter at the fundamental relations themselves.
+The stored 0253 replay independently checks the weighted direct row. -/
+def obstructionCertificate (trace : Lean.Json) :
+    Check {_log : List String // Fundamental.Derives [] [(obstructionScalar,⟨[],[]⟩)]} := do
+  let stored ← storedReplayCertified trace source0253Key
+  let (s253,msg) := stored.val
+  let r254 ← reduceSourceCertified (← displayedSource source0254Key) [1]
+  let top ← compareTop s253 r254.val.top
+  let r253 ← reduceSourceCertified (← displayedSource source0253Key) [-1/2]
+  let againstStored := s253.map fun t => {t with coeff := normalize (mul [1/2] t.coeff)}
+  let checked ← collectOriented [] (r253.val.terms ++ againstStored)
+  ensure checked.val.isEmpty "weighted direct 0253 differs from the stored oriented row"
+  let empty : VanishingState := ⟨[],.ordinary (.ofSquare (.refl _))⟩
+  let first ← addCertifiedRow empty ⟨r254.val.terms,r254.property⟩
+  let mut s ← addCertifiedRow first ⟨r253.val.terms,r253.property⟩
+  ensure (s.val.all (fun t => t.graph.vertices.length < 22)) "22-vertex residual"
+  let mut log := [msg, top.getLast!, s!"0254: {r254.val.branches} RHS branches, {r254.val.leaves} terminal leaves"]
   for row in auxiliaries do
     let (a,b,c) := row.interval
     let g ← contractInterval (← displayedSource row.parent) a b c
-    let r ← reduceSource g (fun _ => true)
-    s := addRow s r.terms row.weight
-    log := log ++ [s!"{row.name}: {r.branches} RHS branches, {r.leaves} terminal leaves; remaining orders {(s.map (fun t => t.graph.vertices.length)).eraseDups.mergeSort}"]
-  let [scalar] := s | throw s!"expected only the empty diagram; residual {s.map (fun (t : Contribution) => (t.graph.vertices.length, Polynomial.toString t.coeff))}"
-  ensure (scalar.graph.vertices.isEmpty && scalar.graph.darts.isEmpty && scalar.signs.isEmpty)
-    "residual diagram is nonempty"
-  ensure (Polynomial.beq scalar.coeff expectedScalar) s!"unexpected scalar {scalar.coeff}"
-  return log ++ [s!"PASS: only the empty diagram remains, coefficient {scalar.coeff}"]
+    let r ← reduceSourceCertified g row.weight
+    s ← addCertifiedRow s ⟨r.val.terms,r.property⟩
+    log := log ++ [s!"{row.name}: {r.val.branches} RHS branches, {r.val.leaves} terminal leaves; remaining orders {(s.val.map (fun t => t.graph.vertices.length)).eraseDups.mergeSort}"]
+  if h : Square.expr s.val = [(obstructionScalar,⟨[],[]⟩)] then
+    return ⟨log ++ [s!"PASS: only the empty diagram remains, coefficient {obstructionScalar}"],h ▸ s.property⟩
+  throw s!"unexpected oriented residual {s.val.map (fun t => (t.graph.vertices.length, Polynomial.toString t.coeff))}"
+
+def checkObstruction (trace : Lean.Json) : Check (List String) :=
+  (obstructionCertificate trace).map Subtype.val
+
+/-- Acceptance proves the specified scalar times the empty diagram vanishes
+in the quotient by the oriented relations. -/
+theorem checkObstruction_sound {trace log} (accepted : checkObstruction trace = .ok log) :
+    (Quot.mk _ [(obstructionScalar,(⟨[],[]⟩ : Square.Net))] : Fundamental.Space) = Fundamental.zero := by
+  cases h : obstructionCertificate trace with
+  | error e => simp [checkObstruction,h,Except.map] at accepted
+  | ok cert => exact (Quot.sound cert.property).symm
 
 end E6Replay
 

@@ -23,7 +23,7 @@ private def exterior (t : Contribution) (chart : SourceChart) (occ : LabelMap) :
 
 /-- From the abstract local dart to the exporter's RHS pattern dart. The
 three trees have two internal edges; a spliced strand has no surviving darts. -/
-private def patternLabels : Filling → LabelMap
+def patternLabels : Filling → LabelMap
   | .tree a b d e => [(0,0),(a,4),(b,5),(d,7),(e,8),(5,1),(6,3),(7,2),(8,6)]
   | .strand _ a b d => [(a,2),(b,3),(d,4)]
 

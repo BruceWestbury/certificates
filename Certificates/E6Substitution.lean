@@ -31,6 +31,7 @@ structure Cut where
   keptDarts : Labels
   keptVertices : Labels
   boundary : Labels  -- host darts in rule boundary order
+  occurrence : LabelMap -- ordered polygon darts, retained for the direct soundness check
 
 def checkOccurrence (g : Graph) (m : LabelMap) (rule : LocalRule) : Check Cut := do
   let k := match rule with | .fundamental => 5 | .bigon => 2 | .square => 4
@@ -49,7 +50,7 @@ def checkOccurrence (g : Graph) (m : LabelMap) (rule : LocalRule) : Check Cut :=
   let keptDarts := g.darts.filter (!(values m).contains ·)
   for d in keptDarts do
     ensure (!(vs.contains (← get g.inc d))) "occurrence omits an incident dart"
-  return ⟨keptDarts, g.vertices.filter (!vs.contains ·), boundary⟩
+  return ⟨keptDarts, g.vertices.filter (!vs.contains ·), boundary,m⟩
 
 structure Geometry where
   raw : Graph

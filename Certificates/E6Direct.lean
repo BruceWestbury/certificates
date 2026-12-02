@@ -1,4 +1,5 @@
 import Certificates.E6Prefix
+import Certificates.E6DirectCheck
 
 namespace E6Replay
 open Polynomial
@@ -111,28 +112,65 @@ structure DirectResult where
 
 def DirectResult.top (r : DirectResult) := r.terms.filter (fun t => t.graph.vertices.length == 22)
 
-/-- Expand every branch separately. Strict decrease in vertex count after
-the fundamental expansion supplies the recursion bound. -/
-private def reduceTerm (keep : Graph → Bool) (t : Contribution) (acc : DirectResult) : Nat → Check DirectResult
+private abbrev Reduced (input : State) :=
+  {r : DirectResult // Ordinary.Derives (Square.expr input) (Square.expr r.terms)}
+
+/-- Combine the derivations of all children in their original order. Keep every
+leaf until the tree is complete so no filtered projection can enter the proof. -/
+private def reduceForest (visit : (t : Contribution) → Check (Reduced [t])) :
+    (ts : State) → Check (Reduced ts)
+  | [] => pure ⟨{},.ofSquare (.refl _)⟩
+  | t::ts => do
+    let a ← visit t
+    let b ← reduceForest visit ts
+    let result := DirectResult.mk (a.val.branches+b.val.branches) (a.val.leaves+b.val.leaves)
+      (a.val.terms ++ b.val.terms)
+    return ⟨result, by simpa [result,Square.expr] using a.property.append b.property⟩
+
+private def reduceTerm (fuel : Nat) (t : Contribution) : Check (Reduced [t]) := do
+  match fuel with
   | 0 => throw "reduction exceeded vertex bound"
-  | fuel+1 => do
-    let some (rule,cut) ← reduction t.graph | return {acc with
-      leaves := acc.leaves + 1
-      terms := if keep t.graph then insertTerm acc.terms t else acc.terms}
-    let mut next := {acc with branches := acc.branches + rule.rhs.length}
-    for pat in rule.rhs do
-      let u ← substitute t cut pat
-      ensure (u.graph.vertices.length < t.graph.vertices.length) "reduction did not decrease vertex count"
-      next ← reduceTerm keep u next fuel
-    return next
+  | fuel+1 =>
+    let some (rule,cut) ← reduction t.graph |
+      return ⟨{leaves := 1, terms := [t]},.ofSquare (.refl _)⟩
+    let outputs ← rule.rhs.mapM (substitute t cut)
+    ensure (outputs.all (fun u => u.graph.vertices.length < t.graph.vertices.length))
+      "reduction did not decrease vertex count"
+    let step ← Direct.ordinary t cut rule outputs
+    let rest ← reduceForest (reduceTerm fuel) outputs
+    return ⟨{rest.val with branches := outputs.length + rest.val.branches},step.down.trans rest.property⟩
+
+/-- A complete reduction at the given polynomial weight. The proof composes
+the oriented fundamental relation, every ordinary branch, and final collection. -/
+def reduceSourceCertified (source : Graph) (weight : Poly) :
+    Check {r : DirectResult // Fundamental.Derives [] (Square.expr r.terms)} := do
+  let (host,cut) ← initialSource source
+  let t := {host with coeff := normalize weight}
+  let outputs ← LocalRule.fundamental.rhs.mapM (substitute t cut)
+  let start ← Direct.initial t cut outputs
+  let rest ← reduceForest (fun u => reduceTerm (u.graph.vertices.length+1) u) outputs
+  let collected := rest.val.terms.foldl insertTerm []
+  let result := {rest.val with branches := outputs.length + rest.val.branches, terms := collected}
+  return ⟨result,start.down.trans (.ordinary (rest.property.trans
+    (.ofSquare (by simpa [result,collected] using Square.fold_sound [] rest.val.terms))))⟩
 
 def reduceSource (source : Graph) (keep : Graph → Bool) : Check DirectResult := do
-  let (t,cut) ← initialSource source
-  let mut acc : DirectResult := {branches := LocalRule.fundamental.rhs.length}
-  for pat in LocalRule.fundamental.rhs do
-    let u ← substitute t cut pat
-    acc ← reduceTerm keep u acc (u.graph.vertices.length+1)
-  return acc
+  let r ← reduceSourceCertified source [1]
+  return {r.val with terms := r.val.terms.filter (fun t => keep t.graph)}
+
+/-- The unfiltered result, including its scalar term, denotes zero. -/
+theorem reduceSource_sound {source out} (accepted : reduceSource source (fun _ => true) = .ok out) :
+    Fundamental.denote out.terms = Fundamental.zero := by
+  cases h : reduceSourceCertified source [1] with
+  | error e => simp [reduceSource,h,Bind.bind,Except.bind] at accepted
+  | ok r =>
+    obtain ⟨v,hv⟩ := r
+    have allTerms : v.terms.filter (fun _ => true) = v.terms :=
+      List.filter_eq_self.mpr (by simp)
+    have eqn : v = out := by
+      simpa [reduceSource,h,Bind.bind,Except.bind,pure,Except.pure,allTerms] using accepted
+    rw [←eqn]
+    exact Fundamental.vanishes hv
 
 def reduce0254 : Check DirectResult := do
   reduceSource (← displayedSource source0254Key) (fun g => g.vertices.length == 22)

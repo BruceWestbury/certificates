@@ -5,7 +5,7 @@ open Polynomial
 
 /-- Construct a candidate common exterior and a map from its polygon closure
 back to the host. Their mathematical properties are checked separately. -/
-private def cutContext (k : Nat) (t : Contribution) (occ : LabelMap) :
+def cutContext (k : Nat) (t : Contribution) (occ : LabelMap) :
     Check (Context × LabelMap) := do
   let g := t.graph
   let base := g.darts.foldl max 0 + 1

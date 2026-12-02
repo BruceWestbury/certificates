@@ -128,15 +128,27 @@ the two files use identical graph labels.
 lake exe e6_obstruction projects/e6/t22/sources_0253.json
 ```
 
-This executable replays the supplied 0253 V2 certificate and independently
-reduces the other six sources, taking the distinguished leg incoming throughout.
-For 0254 it reads the fixed graph6 key. For the five smaller sources it
-constructs the five-star from each cubic parent and contraction interval.
-The parent keys, interval labels and exact row weights are listed in
-`Certificates/E6Obstruction.lean`. Graphs from different rows can be collected
-only after checking a sign-preserving dart isomorphism. The final check
-requires the empty diagram alone with coefficient
-`144 n² (n+3)² (n+1) (n−1) (n−3)² (n−6) (n−9) (n−15) (n−27)`.
+The checker applies the seven weights at the initial fundamental expansions.
+It reduces 0254 at weight 1 and 0253 at weight −1/2, and compares the entire
+weighted 0253 row with the stored V2 replay. For the five smaller sources
+it constructs the marked five-star from each cubic parent and contraction
+interval. The parent keys, intervals, and weights are in
+`Certificates/E6Obstruction.lean`.
+
+`reduceSource_sound` proves vanishing for the complete, unfiltered direct
+reduction. Each derivation tracks the initial seven terms through every
+bigon and square replacement. Across source rows, `collectOriented`
+checks a sign-preserving dart renaming at each merge. The theorem
+`checkObstruction_sound` proves that acceptance implies the following
+equality in the oriented quotient:
+
+$$
+144 n^2(n+3)^2(n+1)(n-1)(n-3)^2(n-6)(n-9)(n-15)(n-27)[\varnothing]=0.
+$$
+
+Run `lake env lean --run Certificates/E6DirectTests.lean` to check that
+the reducer rejects a duplicated tree, a reversed tree, a changed ordinary
+coefficient, and an omitted ordinary branch.
 
 ## Soundness of an accepted oriented square step
 
@@ -203,6 +215,3 @@ the negative controls, run `lake env lean --run Certificates/E6FundamentalTests.
 with the same two paths. They check duplication of a tree, reversal of all
 orientations, and displacement of the distinguished socket. Each mutation
 still gives the original first stored combination after forgetting orientations.
-
-The independent direct reducer used for the five smaller auxiliary sources
-requires a separate soundness theorem.
