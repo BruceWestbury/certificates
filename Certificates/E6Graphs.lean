@@ -32,7 +32,7 @@ structure Graph where
   vertices : Labels
   inc : LabelMap
   partner : LabelMap
-  deriving BEq, Inhabited
+  deriving DecidableEq, Inhabited
 
 def Graph.star (g : Graph) (v : Nat) : Labels :=
   (g.inc.filter (fun p => p.2 == v)).map Prod.fst

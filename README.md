@@ -137,3 +137,23 @@ The parent keys, interval labels and exact row weights are listed in
 only after checking a sign-preserving dart isomorphism. The final check
 requires the empty diagram alone with coefficient
 `144 n² (n+3)² (n+1) (n−1) (n−3)² (n−6) (n−9) (n−15) (n−27)`.
+
+## Soundness of an accepted oriented square step
+
+`E6Replay.replayStep_square_sound` proves that if `replayStep` accepts a
+square step, the input and collected output represent the same element of
+the closed oriented diagram quotient in `Certificates/E6SquareCalculus.lean`.
+`replayStep_square_branches` gives the equality with the recorded branches
+before collection for a single selected contribution.
+
+The presentation glues each filling into the same oriented four-socket
+complement. Its three coefficients are `3−n`, `6(n+3)`, and `6(n+3)`,
+with one factor of `n` per detached circle. The soundness check witnesses
+each gluing by a dart renaming which preserves signed vertex stars and
+partners. This supplements the existing V2 checks. The theorem covers
+square steps in the stored-trace replay; the other rules and the direct
+reducer require separate theorems.
+
+Build with `lake build Certificates.E6SquareCheck`. Run the step-222
+negative control with
+`lake env lean --run Certificates/E6SquareTests.lean projects/e6/t22/sources_0253.json`.
