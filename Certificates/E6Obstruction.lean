@@ -49,23 +49,27 @@ private def addCertifiedRow (s row : VanishingState) : Check VanishingState := d
     simpa [Square.expr] using s.property.append row.property
   return ⟨result.val,together.trans (.ordinary (.ofSquare result.property))⟩
 
-/-- The seven source weights enter at the fundamental relations themselves.
-The stored 0253 replay independently checks the weighted direct row. -/
-def obstructionCertificate (trace : Lean.Json) :
-    Check {_log : List String // Fundamental.Derives [] [(obstructionScalar,⟨[],[]⟩)]} := do
-  let stored ← storedReplayCertified trace source0253Key
-  let (s253,msg) := stored.val
+abbrev ScalarDerivation :=
+  Fundamental.Derives [] [(obstructionScalar,(⟨[],[]⟩ : Square.Net))]
+
+/-- Build the derivation directly from the seven fixed catalogue sources. If a
+stored 0253 replay is supplied, cross-check its full weighted row as well. -/
+private def certifySources (stored : Option (State × String)) :
+    Check {_log : List String // ScalarDerivation} := do
   let r254 ← reduceSourceCertified (← displayedSource source0254Key) [1]
-  let top ← compareTop s253 r254.val.top
   let r253 ← reduceSourceCertified (← displayedSource source0253Key) [-1/2]
-  let againstStored := s253.map fun t => {t with coeff := normalize (mul [1/2] t.coeff)}
-  let checked ← collectOriented [] (r253.val.terms ++ againstStored)
-  ensure checked.val.isEmpty "weighted direct 0253 differs from the stored oriented row"
+  let mut log := []
+  if let some (s253,msg) := stored then
+    let top ← compareTop s253 r254.val.top
+    let againstStored := s253.map fun t => {t with coeff := normalize (mul [1/2] t.coeff)}
+    let checked ← collectOriented [] (r253.val.terms ++ againstStored)
+    ensure checked.val.isEmpty "weighted direct 0253 differs from the stored oriented row"
+    log := [msg,top.getLast!]
   let empty : VanishingState := ⟨[],.ordinary (.ofSquare (.refl _))⟩
   let first ← addCertifiedRow empty ⟨r254.val.terms,r254.property⟩
   let mut s ← addCertifiedRow first ⟨r253.val.terms,r253.property⟩
   ensure (s.val.all (fun t => t.graph.vertices.length < 22)) "22-vertex residual"
-  let mut log := [msg, top.getLast!, s!"0254: {r254.val.branches} RHS branches, {r254.val.leaves} terminal leaves"]
+  log := log ++ [s!"0254: {r254.val.branches} RHS branches, {r254.val.leaves} terminal leaves"]
   for row in auxiliaries do
     let (a,b,c) := row.interval
     let g ← contractInterval (← displayedSource row.parent) a b c
@@ -73,8 +77,16 @@ def obstructionCertificate (trace : Lean.Json) :
     s ← addCertifiedRow s ⟨r.val.terms,r.property⟩
     log := log ++ [s!"{row.name}: {r.val.branches} RHS branches, {r.val.leaves} terminal leaves; remaining orders {(s.val.map (fun t => t.graph.vertices.length)).eraseDups.mergeSort}"]
   if h : Square.expr s.val = [(obstructionScalar,⟨[],[]⟩)] then
-    return ⟨log ++ [s!"PASS: only the empty diagram remains, coefficient {obstructionScalar}"],h ▸ s.property⟩
+    return ⟨log ++ [s!"PASS: only the empty diagram remains, coefficient {obstructionScalar}"],by simpa only [h] using s.property⟩
   throw s!"unexpected oriented residual {s.val.map (fun t => (t.graph.vertices.length, Polynomial.toString t.coeff))}"
+
+/-- The file-free certificate used by the closed obstruction theorem. -/
+def directObstructionCertificate := certifySources none
+
+def obstructionCertificate (trace : Lean.Json) :
+    Check {_log : List String // ScalarDerivation} := do
+  let stored ← storedReplayCertified trace source0253Key
+  certifySources (some stored.val)
 
 def checkObstruction (trace : Lean.Json) : Check (List String) :=
   (obstructionCertificate trace).map Subtype.val

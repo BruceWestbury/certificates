@@ -150,6 +150,26 @@ Run `lake env lean --run Certificates/E6DirectTests.lean` to check that
 the reducer rejects a duplicated tree, a reversed tree, a changed ordinary
 coefficient, and an omitted ordinary branch.
 
+### Closed theorem and rational parameters
+
+Build and import `Certificates.E6ObstructionClosed` to use
+`E6Replay.scalarObstruction`. It states the quotient equality above with
+no hypotheses. `E6Replay.scalarObstruction_derivation` gives the underlying
+derivation. This build reruns the seven fixed direct reductions and requires
+no JSON input.
+
+The closed theorem uses `native_decide` once to establish that the direct
+certificate succeeds. Its axiom report therefore includes one compiler-trusted
+computation in addition to `propext`, `Classical.choice`, and `Quot.sound`.
+The trace-based soundness theorem remains available from
+`Certificates.E6Obstruction` with only those three standard axioms.
+
+`E6Replay.obstructionScalar_eval_zero_iff` proves the rational root list by
+kernel-checked arithmetic. `E6Replay.rationalParameter_mem` applies it to
+any rational evaluation of the quotient that sends zero to zero and sends
+each scalar multiple $p[\varnothing]$ to $p(n)$. Its conclusion is
+$n\in\{-3,-1,0,1,3,6,9,15,27\}$.
+
 ## Soundness of an accepted oriented square step
 
 `E6Replay.replayStep_square_sound` proves that if `replayStep` accepts a
